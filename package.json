@@ -4,21 +4,60 @@
   "description": "Lil Sebastian: hotkey a screen region, annotate it, copy it. A tiny macOS menu bar app.",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --mac --arm64 --x64",
+    "vendor": "cp node_modules/fabric/dist/index.min.js editor/vendor/fabric.min.js"
   },
   "author": "Dan McCarthy",
   "license": "MIT",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^45.7.0"
-  },
-  "dependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "fabric": "^6.9.1"
   },
+  "dependencies": {},
   "private": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/iamdanmccarthy/lil-sebastian.git"
   },
-  "productName": "Lil Sebastian"
+  "productName": "Lil Sebastian",
+  "build": {
+    "appId": "io.github.iamdanmccarthy.lilsebastian",
+    "productName": "Lil Sebastian",
+    "files": [
+      "main.js",
+      "preload.js",
+      "editor/**",
+      "hotkey/**",
+      "assets/trayTemplate*.png",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.icns",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "Lil Sebastian uses System Events to paste your screenshot into the app you choose under Send To."
+      }
+    },
+    "dmg": {
+      "title": "Lil Sebastian",
+      "artifactName": "Lil-Sebastian-${version}-${arch}.dmg"
+    },
+    "publish": null
+  }
 }
