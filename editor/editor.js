@@ -14,6 +14,11 @@ const history = []; // objects in the order they were added, for undo
   const cap = await window.api.getCapture();
   if (!cap) return window.api.close();
   scale = cap.scale;
+  if (cap.sendTo) {
+    const b = document.getElementById('send');
+    b.textContent = `Send to ${cap.sendTo}`;
+    b.hidden = false;
+  }
 
   canvas = new fabric.Canvas('c', {
     width: cap.width,
@@ -68,6 +73,7 @@ function wireToolbar() {
   document.getElementById('undo').addEventListener('click', undo);
   document.getElementById('done').addEventListener('click', copyOut);
   document.getElementById('save').addEventListener('click', saveOut);
+  document.getElementById('send').addEventListener('click', sendOut);
 }
 
 function setTool(t) {
@@ -272,6 +278,7 @@ function exportPNG() {
 
 function copyOut() { window.api.copy(exportPNG()); }
 function saveOut() { window.api.save(exportPNG()); }
+function sendOut() { if (!document.getElementById('send').hidden) window.api.send(exportPNG()); }
 
 function editingText() {
   const a = canvas && canvas.getActiveObject();
@@ -289,6 +296,7 @@ window.api.onShortcut((key) => {
   if (key === 'z') undo();
   if (key === 's') saveOut();
   if (key === 'w') window.api.close();
+  if (key === 'enter') sendOut();
 });
 
 const KEYS = { v: 'select', a: 'arrow', p: 'pen', r: 'rect', t: 'text', b: 'hide', n: 'step' };

@@ -1,8 +1,8 @@
 // Lil Sebastian: menu bar app.
 // Hotkey -> native macOS region capture -> annotate -> copy to clipboard.
 
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, dialog, clipboard, ClipboardItem, nativeImage, screen, systemPreferences } = require('electron');
-const { execFile } = require('child_process');
+const { app, BrowserWindow, Tray, Menu, Notification, globalShortcut, ipcMain, dialog, clipboard, ClipboardItem, nativeImage, screen, systemPreferences } = require('electron');
+const { execFile, execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -10,6 +10,21 @@ const os = require('os');
 const DEFAULT_HOTKEY = 'Command+Shift+2';
 const TOOLBAR_H = 64;
 const CONFIG = () => path.join(app.getPath('userData'), 'config.json');
+
+// "Send to" targets. paste: the keystroke that pastes an image there.
+// Terminals need Ctrl+V: Claude Code reads images that way, and Cmd+V drops them.
+const TARGETS = [
+  { id: 'com.anthropic.claudefordesktop', name: 'Claude', paste: 'cmd' },
+  { id: 'com.mitchellh.ghostty', name: 'Claude Code in Ghostty', short: 'Ghostty', paste: 'ctrl' },
+  { id: 'com.cmuxterm.app', name: 'Claude Code in cmux', short: 'cmux', paste: 'ctrl' },
+  { id: 'com.googlecode.iterm2', name: 'Claude Code in iTerm2', short: 'iTerm2', paste: 'ctrl' },
+  { id: 'com.apple.Terminal', name: 'Claude Code in Terminal', short: 'Terminal', paste: 'ctrl' },
+  { id: 'dev.warp.Warp-Stable', name: 'Claude Code in Warp', short: 'Warp', paste: 'ctrl' },
+  { id: 'com.anysphere.sand', name: 'Grok Bot', paste: 'cmd' },
+  { id: 'com.openai.chat', name: 'ChatGPT', paste: 'cmd' },
+  { id: 'com.openai.codex', name: 'ChatGPT', paste: 'cmd' },
+  { id: 'com.tinyspeck.slackmacgap', name: 'Slack', paste: 'cmd' },
+];
 
 let tray = null;
 let hotkey = null;
@@ -33,6 +48,79 @@ function prettyHotkey(accel) {
   const mods = parts.map((m) => sym[m] || m).join('');
   const k = /^num\d$/.test(key) ? `Keypad ${key.slice(3)}` : key;
   return `${mods} ${k}`;
+}
+
+// ---------- send to ----------
+let installedCache = null;
+function installedTargets() {
+  if (installedCache) return installedCache;
+  const seen = new Set();
+  installedCache = TARGETS.filter((t) => {
+    if (seen.has(t.name)) return false;
+    let found = '';
+    try { found = execFileSync('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == "${t.id}"`], { encoding: 'utf8', timeout: 3000 }).trim(); } catch {}
+    if (found) seen.add(t.name);
+    return !!found;
+  });
+  return installedCache;
+}
+
+function currentTarget() {
+  const cfg = readConfig() || {};
+  const all = [...installedTargets(), ...(cfg.customApp ? [cfg.customApp] : [])];
+  return all.find((t) => t.id === cfg.sendTo) || all[0] || null;
+}
+
+function setTarget(t) {
+  writeConfig({ ...(readConfig() || {}), sendTo: t.id });
+  buildTray();
+}
+
+async function pickOtherApp() {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Send to which app?', defaultPath: '/Applications', properties: ['openFile'],
+    filters: [{ name: 'Applications', extensions: ['app'] }],
+  });
+  if (canceled || !filePaths[0]) return;
+  const plist = path.join(filePaths[0], 'Contents', 'Info.plist');
+  let id = '';
+  try { id = execFileSync('/usr/bin/defaults', ['read', plist, 'CFBundleIdentifier'], { encoding: 'utf8' }).trim(); } catch {}
+  if (!id) return dialog.showErrorBox('Lil Sebastian', 'That does not look like an app.');
+  const name = path.basename(filePaths[0], '.app');
+  const custom = { id, name, paste: 'cmd' };
+  writeConfig({ ...(readConfig() || {}), customApp: custom, sendTo: id });
+  buildTray();
+}
+
+const osa = (script) => new Promise((resolve) => {
+  execFile('/usr/bin/osascript', ['-e', script], { timeout: 4000 }, (err, out) => resolve(err ? null : out.trim()));
+});
+
+async function sendTo(target, dataURL) {
+  await copyPNG(dataURL);
+  execFile('/usr/bin/open', ['-b', target.id]);
+
+  // Wait for it to come to the front, so the paste can't land in the wrong app.
+  let front = null;
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+    front = await osa('tell application "System Events" to get bundle identifier of first application process whose frontmost is true');
+    if (front === target.id) break;
+  }
+  if (front === null) return notify('Copied. To paste for you, allow Lil Sebastian to control System Events in System Settings → Privacy & Security → Automation.');
+  if (front !== target.id) return notify(`Copied. ${target.name} didn't come to the front, so paste it yourself.`);
+
+  await new Promise((r) => setTimeout(r, 250)); // let its text box take focus
+  const mod = target.paste === 'ctrl' ? 'control down' : 'command down';
+  const ok = await osa(`tell application "System Events" to keystroke "v" using {${mod}}`);
+  if (ok === null) {
+    systemPreferences.isTrustedAccessibilityClient(true); // opens the macOS prompt
+    notify(`Copied. Turn on Accessibility for Lil Sebastian so it can paste into ${target.name} for you.`);
+  }
+}
+
+function notify(body) {
+  if (Notification.isSupported()) new Notification({ title: 'Lil Sebastian', body, silent: true }).show();
 }
 
 function applyHotkey(accel) {
@@ -65,6 +153,20 @@ function openHotkeyWindow(firstRun = false) {
   });
 }
 
+function sendToMenu() {
+  const cfg = readConfig() || {};
+  const cur = currentTarget();
+  const items = installedTargets().map((t) => ({
+    label: t.name, type: 'radio', checked: !!cur && cur.id === t.id, click: () => setTarget(t),
+  }));
+  if (cfg.customApp && !installedTargets().some((t) => t.id === cfg.customApp.id)) {
+    items.push({ label: cfg.customApp.name, type: 'radio', checked: !!cur && cur.id === cfg.customApp.id, click: () => setTarget(cfg.customApp) });
+  }
+  if (items.length) items.push({ type: 'separator' });
+  items.push({ label: 'Other App…', click: pickOtherApp });
+  return items;
+}
+
 function buildTray() {
   if (!tray) {
     // *Template.png lets macOS tint it for light and dark menu bars.
@@ -74,6 +176,7 @@ function buildTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `Capture   ${prettyHotkey(hotkey)}`, click: capture },
     { label: 'Change Hotkey…', click: () => openHotkeyWindow(false) },
+    { label: 'Send To', submenu: sendToMenu() },
     { type: 'separator' },
     {
       label: 'Open at Login',
@@ -119,7 +222,7 @@ function openEditor(file, display) {
   const w = Math.round(px.width * k);
   const h = Math.round(px.height * k);
 
-  const winW = Math.max(w, 640) + 32;
+  const winW = Math.max(w, 760) + 32;
   const winH = h + TOOLBAR_H + 32;
 
   const win = new BrowserWindow({
@@ -144,7 +247,7 @@ function openEditor(file, display) {
   // Forward Cmd+C/Z/S/W to the editor before any menu can claim them.
   win.webContents.on('before-input-event', (event, input) => {
     const key = (input.key || '').toLowerCase();
-    if (input.type === 'keyDown' && input.meta && !input.shift && !input.alt && ['c', 'z', 's', 'w'].includes(key)) {
+    if (input.type === 'keyDown' && input.meta && !input.shift && !input.alt && ['c', 'z', 's', 'w', 'enter'].includes(key)) {
       event.preventDefault();
       win.webContents.send('shortcut', key);
     }
@@ -172,12 +275,22 @@ async function copyPNG(dataURL) {
 
 ipcMain.handle('get-capture', (e) => {
   const c = captures.get(e.sender.id);
-  return c ? { dataURL: c.dataURL, width: c.width, height: c.height, scale: c.scale } : null;
+  const t = currentTarget();
+  return c ? { dataURL: c.dataURL, width: c.width, height: c.height, scale: c.scale, sendTo: t ? (t.short || t.name) : null } : null;
 });
 
 ipcMain.handle('copy', async (e, dataURL) => {
   await copyPNG(dataURL);
   BrowserWindow.fromWebContents(e.sender)?.close();
+  return true;
+});
+
+ipcMain.handle('send', async (e, dataURL) => {
+  const t = currentTarget();
+  if (!t) return false;
+  BrowserWindow.fromWebContents(e.sender)?.close();
+  app.hide(); // hand focus back so the target can take it
+  await sendTo(t, dataURL);
   return true;
 });
 

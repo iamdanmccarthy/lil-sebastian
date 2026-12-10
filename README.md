@@ -52,12 +52,21 @@ Press your hotkey, then drag a region. Press Space to capture a whole window ins
 | Key | Action |
 |---|---|
 | ⌘C or Enter | Copy to clipboard and close |
+| ⌘Enter | Send to your chosen app (see below) |
 | ⌘S | Save as a PNG file |
 | ⌘Z | Undo |
 | Delete | Remove the selected item |
 | Esc | Deselect, then close without copying |
 
 Picking a color while something is selected recolors it.
+
+## Send To
+
+**Send to …** copies the image, switches to an app, and pastes it into the message box without sending, so you can add your question first. Choose the app from the horse menu → Send To. The list shows only apps you have installed: Claude, Claude Code in Ghostty, cmux, iTerm2, Terminal or Warp, Grok Bot, ChatGPT and Slack. Pick **Other App…** for anything else.
+
+Terminals get Ctrl+V, which is how Claude Code reads an image. Everything else gets ⌘V.
+
+The first Send asks for two macOS permissions: **Automation** (to control System Events) and **Accessibility** (to press paste for you). Until you allow both, the image is still copied, so you can paste it yourself.
 
 Annotate an image you already have: `npm start -- --open path/to/image.png`
 
