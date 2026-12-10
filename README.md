@@ -2,11 +2,31 @@
 
 <img src="assets/icon.png" width="128" alt="Lil Sebastian icon">
 
-A tiny macOS menu bar app: press a hotkey, drag over anything on screen, mark it up, and copy it to your clipboard.
+A tiny macOS menu bar app that gets a marked-up screenshot into your AI chat in one move.
 
-**Hotkey → drag → annotate → ⌘C → paste anywhere.**
+**Hotkey → drag → draw an arrow → ⌘Enter → it's in Claude, waiting for your question.**
 
 Tools: arrow, freehand, rectangle, text, pixelate (hide), numbered steps, 8 colors, undo.
+
+## Send straight to Claude, Grok, ChatGPT and more
+
+Most screenshot tools stop at the clipboard. Lil Sebastian takes the next step for you: it switches to your AI app and pastes the annotated screenshot into the message box. It doesn't press send, so you type your question and the screenshot is already there.
+
+| Send to | Works with |
+|---|---|
+| **Claude** | the Claude desktop app |
+| **Claude Code** | Ghostty, cmux, iTerm2, Terminal or Warp |
+| **Grok Bot** | the Grok Bot desktop app |
+| **ChatGPT** | the ChatGPT desktop app |
+| **Slack** | the Slack desktop app |
+| **Anything else** | pick any app with **Other App…** |
+
+Choose the app once from the horse menu → **Send To**. The list only shows apps you have installed. After that, the editor's **Send to …** button, or ⌘Enter, delivers every capture there.
+
+The details are handled for you:
+- **Claude Code needs Ctrl+V, not ⌘V.** A terminal's ⌘V drops images, so Lil Sebastian sends terminals Ctrl+V, which is how Claude Code reads images. Every other app gets ⌘V.
+- **It never pastes into the wrong app.** If your chosen app doesn't come to the front, it doesn't paste. The image stays on your clipboard and a notification tells you.
+- **Two one-time permissions.** The first Send asks for **Automation**, to see which app is in front, and **Accessibility**, to press paste for you. Until you allow both, the image is still copied, so you can paste it yourself.
 
 ## Install
 
@@ -43,23 +63,13 @@ Press your hotkey, then drag a region. Press Space to capture a whole window ins
 | Key | Action |
 |---|---|
 | ⌘C or Enter | Copy to clipboard and close |
-| ⌘Enter | Send to your chosen app (see below) |
+| ⌘Enter | Send to your chosen app (see [Send To](#send-straight-to-claude-grok-chatgpt-and-more)) |
 | ⌘S | Save as a PNG file |
 | ⌘Z | Undo |
 | Delete | Remove the selected item |
 | Esc | Deselect, then close without copying |
 
 Picking a color while something is selected recolors it.
-
-## Send To
-
-**Send to …** copies the image, switches to an app, and pastes it into the message box without sending, so you can add your question first. Choose the app from the horse menu → Send To. The list shows only apps you have installed: Claude, Claude Code in Ghostty, cmux, iTerm2, Terminal or Warp, Grok Bot, ChatGPT and Slack. Pick **Other App…** for anything else.
-
-Terminals get Ctrl+V, which is how Claude Code reads an image. Everything else gets ⌘V.
-
-The first Send asks for two macOS permissions: **Automation** (to control System Events) and **Accessibility** (to press paste for you). Until you allow both, the image is still copied, so you can paste it yourself.
-
-Annotate an image you already have: `npm start -- --open path/to/image.png`
 
 ## How it works
 
@@ -79,6 +89,8 @@ npm install
 npm start        # run it
 npm run dist     # build the DMGs into dist/
 ```
+
+To annotate an image you already have: `npm start -- --open path/to/image.png`
 
 From source, the macOS permission prompts name "Electron" instead of Lil Sebastian.
 
