@@ -1,0 +1,23 @@
+{
+  "name": "screenshot-annotator",
+  "version": "1.0.0",
+  "description": "Hotkey a screen region, annotate it, copy to clipboard",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Dan McCarthy",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.7.0"
+  },
+  "dependencies": {
+    "fabric": "^6.9.1"
+  },
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/iamdanmccarthy/screenshot-annotator.git"
+  }
+}

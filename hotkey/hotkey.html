@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Hotkey</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c1c1e; color: #f2f2f2; font: 13px -apple-system, sans-serif; user-select: none; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px 24px 20px; box-sizing: border-box; -webkit-app-region: drag; }
+    h1 { font-size: 15px; font-weight: 600; margin: 0; }
+    p { margin: 0; color: #aeaeb2; text-align: center; line-height: 1.4; }
+    #key { min-width: 220px; padding: 12px 18px; border-radius: 10px; background: #2c2c2e; border: 2px solid #0a84ff;
+           font-size: 20px; font-weight: 600; text-align: center; }
+    #key.wait { color: #8e8e93; border-style: dashed; }
+    #msg { min-height: 16px; font-size: 12px; }
+    #msg.err { color: #ff6961; } #msg.ok { color: #30d158; }
+    button { -webkit-app-region: no-drag; height: 30px; padding: 0 16px; border: 0; border-radius: 8px; background: #0a84ff; color: #fff; font: 600 13px -apple-system, sans-serif; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1 id="title">Pick your capture hotkey</h1>
+  <p>Press the keys you want to use. Include ⌘, ⌃ or ⌥.</p>
+  <div id="key"></div>
+  <div id="msg"></div>
+  <button id="done" tabindex="-1">Done</button>
+  <script src="hotkey.js"></script>
+</body>
+</html>

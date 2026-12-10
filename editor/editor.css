@@ -1,0 +1,61 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%;
+  background: #1c1c1e; color: #f2f2f2;
+  font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none; overflow: hidden;
+}
+
+#bar {
+  height: 64px; display: flex; align-items: center; justify-content: center; gap: 16px;
+  padding: 0 16px 0 84px; /* room for traffic lights */
+  -webkit-app-region: drag;
+}
+#bar button, #palette { -webkit-app-region: no-drag; }
+
+.pill {
+  display: flex; align-items: center; gap: 2px;
+  background: #2c2c2e; border-radius: 999px; padding: 5px 8px;
+}
+.tool {
+  width: 34px; height: 34px; border: 0; border-radius: 10px;
+  background: transparent; color: #f2f2f2; cursor: pointer;
+  display: grid; place-items: center;
+}
+.tool:hover { background: #3a3a3c; }
+.tool.active { background: #0a84ff; }
+.tool svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: currentColor; }
+.tool .txt { font-size: 15px; font-weight: 600; }
+.tool .step {
+  width: 20px; height: 20px; border-radius: 50%; border: 2px solid currentColor;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700;
+}
+.sep { width: 1px; height: 22px; background: #48484a; margin: 0 4px; }
+
+.color-wrap { position: relative; }
+#swatch { width: 18px; height: 18px; border-radius: 50%; display: block; box-shadow: 0 0 0 2px #2c2c2e, 0 0 0 3px #8e8e93; }
+#palette {
+  position: absolute; top: 42px; left: -6px; z-index: 10;
+  display: flex; gap: 6px; padding: 8px; border-radius: 12px; background: #2c2c2e;
+  box-shadow: 0 8px 24px rgba(0,0,0,.5);
+}
+#palette[hidden] { display: none; }
+#palette button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+#palette button.on { border-color: #fff; }
+
+.actions { display: flex; gap: 8px; }
+.actions button {
+  height: 32px; padding: 0 16px; border-radius: 8px; border: 0;
+  font: 600 13px -apple-system, sans-serif; cursor: pointer;
+}
+.primary { background: #0a84ff; color: #fff; }
+.primary:hover { background: #409cff; }
+.ghost { background: #3a3a3c; color: #f2f2f2; }
+.ghost:hover { background: #48484a; }
+
+#stage {
+  height: calc(100% - 64px); display: grid; place-items: center; padding: 0 16px 16px;
+}
+.canvas-container { box-shadow: 0 0 0 1px #3a3a3c, 0 10px 30px rgba(0,0,0,.4); }
+
+button:focus, button:focus-visible { outline: none; }

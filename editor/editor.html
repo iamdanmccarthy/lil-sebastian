@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+  <title>Annotate</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header id="bar">
+    <div class="pill">
+      <div class="color-wrap">
+        <button tabindex="-1" id="color" class="tool" title="Color"><span id="swatch"></span></button>
+        <div id="palette" hidden></div>
+      </div>
+      <button tabindex="-1" class="tool" data-tool="select" title="Select / move (V)">
+        <svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z"/></svg>
+      </button>
+      <button tabindex="-1" class="tool" data-tool="arrow" title="Arrow (A)">
+        <svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9" fill="none"/></svg>
+      </button>
+      <button tabindex="-1" class="tool" data-tool="pen" title="Draw (P)">
+        <svg viewBox="0 0 24 24"><path d="M4 16c3-6 5-6 6-3s3 3 5-2 3-5 5-3" fill="none"/></svg>
+      </button>
+      <button tabindex="-1" class="tool" data-tool="rect" title="Rectangle (R)">
+        <svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5" fill="none"/></svg>
+      </button>
+      <button tabindex="-1" class="tool" data-tool="text" title="Text (T)"><span class="txt">Aa</span></button>
+      <button tabindex="-1" class="tool" data-tool="hide" title="Hide / pixelate (B)">
+        <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none"/><path d="M4 20L20 4" fill="none"/></svg>
+      </button>
+      <button tabindex="-1" class="tool" data-tool="step" title="Numbered step (N)"><span class="step">1</span></button>
+      <span class="sep"></span>
+      <button tabindex="-1" id="undo" class="tool" title="Undo (⌘Z)">
+        <svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2" fill="none"/></svg>
+      </button>
+    </div>
+    <div class="actions">
+      <button tabindex="-1" id="save" class="ghost" title="Save to Desktop and copy (⌘S)">Save</button>
+      <button tabindex="-1" id="done" class="primary" title="Copy to clipboard (⌘C or Enter)">Copy</button>
+    </div>
+  </header>
+  <main id="stage"><canvas id="c"></canvas></main>
+
+  <script src="../node_modules/fabric/dist/index.min.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>
