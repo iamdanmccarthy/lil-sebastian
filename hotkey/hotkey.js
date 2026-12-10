@@ -1,7 +1,7 @@
 const keyEl = document.getElementById('key');
 const msg = document.getElementById('msg');
 const firstRun = new URLSearchParams(location.search).get('firstRun') === '1';
-if (firstRun) document.getElementById('title').textContent = 'Welcome. Pick your capture hotkey';
+if (firstRun) document.getElementById('title').textContent = 'Welcome to Lil Sebastian. Pick your hotkey';
 
 function show(text, cls = '') { msg.textContent = text; msg.className = cls; }
 

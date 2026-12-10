@@ -1,4 +1,6 @@
-# Screenshot Annotator
+# Lil Sebastian
+
+<img src="assets/icon.png" width="128" alt="Lil Sebastian icon">
 
 A tiny macOS menu bar app: press a hotkey, drag over anything on screen, mark it up, and copy it to your clipboard.
 
@@ -20,18 +22,18 @@ npm install
 npm start
 ```
 
-A ✎ icon appears in your menu bar.
+A little horse appears in your menu bar.
 
-**First launch** asks you to pick a capture hotkey. Press the keys you want, or click Done to keep the default **⌘⇧2**. Keypad keys count as their own keys, so ⌃⌘ Keypad 1 is different from ⌃⌘ 1. Change it any time from ✎ → Change Hotkey….
+**First launch** asks you to pick a capture hotkey. Press the keys you want, or click Done to keep the default **⌘⇧2**. Keypad keys count as their own keys, so ⌃⌘ Keypad 1 is different from ⌃⌘ 1. Change it any time from the horse menu → Change Hotkey….
 
-**First capture** triggers the macOS **Screen Recording** permission prompt for "Electron":
+**First capture** triggers the macOS **Screen Recording** permission prompt:
 
 1. Open System Settings → Privacy & Security → Screen Recording and turn on Electron.
-2. Quit from the ✎ menu and run `npm start` again.
+2. Quit from the horse menu and run `npm start` again.
 
 Until you do this, captures show only your wallpaper.
 
-To start it automatically, tick ✎ → Open at Login.
+To start it automatically, tick the horse menu → Open at Login.
 
 ## Using it
 
@@ -63,7 +65,7 @@ Annotate an image you already have: `npm start -- --open path/to/image.png`
 
 - `main.js`: menu bar icon, global hotkey, and macOS's built-in `screencapture -i` for the crosshair. It opens the editor and writes the clipboard.
 - `editor/`: a [Fabric.js](https://fabricjs.com/) canvas. It draws at screen size and exports at full Retina resolution.
-- `hotkey/`: the hotkey picker. Your choice is saved to `~/Library/Application Support/screenshot-annotator/config.json`.
+- `hotkey/`: the hotkey picker. Your choice is saved to `~/Library/Application Support/Lil Sebastian/config.json`.
 - Captures are temp files, deleted when the editor closes (and any leftovers are cleared at startup). Nothing leaves your machine.
 
 ## Limitations

@@ -1,4 +1,4 @@
-// Screenshot Annotator: menu bar app.
+// Lil Sebastian: menu bar app.
 // Hotkey -> native macOS region capture -> annotate -> copy to clipboard.
 
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, dialog, clipboard, ClipboardItem, nativeImage, screen, systemPreferences } = require('electron');
@@ -67,9 +67,9 @@ function openHotkeyWindow(firstRun = false) {
 
 function buildTray() {
   if (!tray) {
-    tray = new Tray(nativeImage.createEmpty());
-    tray.setTitle('✎');
-    tray.setToolTip('Screenshot Annotator');
+    // *Template.png lets macOS tint it for light and dark menu bars.
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'trayTemplate.png')));
+    tray.setToolTip('Lil Sebastian');
   }
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: `Capture   ${prettyHotkey(hotkey)}`, click: capture },
@@ -219,6 +219,8 @@ function cleanupStaleCaptures() {
   }
 }
 
+app.setName('Lil Sebastian');
+
 app.whenReady().then(() => {
   if (app.dock) app.dock.hide();
   cleanupStaleCaptures();
@@ -231,7 +233,7 @@ app.whenReady().then(() => {
   } else if (applyHotkey(hotkey)) {
     console.log(`Hotkey registered: ${hotkey}`);
   } else {
-    console.error(`Could not register ${hotkey}. Pick another from the ✎ menu.`);
+    console.error(`Could not register ${hotkey}. Pick another from the menu bar icon.`);
     openHotkeyWindow(false);
   }
 

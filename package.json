@@ -1,7 +1,7 @@
 {
-  "name": "screenshot-annotator",
+  "name": "lil-sebastian",
   "version": "1.0.0",
-  "description": "Hotkey a screen region, annotate it, copy to clipboard",
+  "description": "Lil Sebastian: hotkey a screen region, annotate it, copy it. A tiny macOS menu bar app.",
   "main": "main.js",
   "scripts": {
     "start": "electron ."
@@ -19,5 +19,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/iamdanmccarthy/screenshot-annotator.git"
-  }
+  },
+  "productName": "Lil Sebastian"
 }
