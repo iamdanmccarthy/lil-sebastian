@@ -64,7 +64,7 @@ Annotate an image you already have: `npm start -- --open path/to/image.png`
 - `main.js`: menu bar icon, global hotkey, and macOS's built-in `screencapture -i` for the crosshair. It opens the editor and writes the clipboard.
 - `editor/`: a [Fabric.js](https://fabricjs.com/) canvas. It draws at screen size and exports at full Retina resolution.
 - `hotkey/`: the hotkey picker. Your choice is saved to `~/Library/Application Support/screenshot-annotator/config.json`.
-- Captures are temp files that are deleted when the editor closes. Nothing leaves your machine.
+- Captures are temp files, deleted when the editor closes (and any leftovers are cleared at startup). Nothing leaves your machine.
 
 ## Limitations
 

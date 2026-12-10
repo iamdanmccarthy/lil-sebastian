@@ -211,8 +211,17 @@ ipcMain.handle('close', (e) => {
   BrowserWindow.fromWebContents(e.sender)?.close();
 });
 
+// Remove captures left behind if the app was force-quit with an editor open.
+function cleanupStaleCaptures() {
+  const dir = os.tmpdir();
+  for (const f of fs.readdirSync(dir)) {
+    if (/^annotate-\d+\.png$/.test(f)) fs.rm(path.join(dir, f), { force: true }, () => {});
+  }
+}
+
 app.whenReady().then(() => {
   if (app.dock) app.dock.hide();
+  cleanupStaleCaptures();
 
   const cfg = readConfig();
   hotkey = (cfg && cfg.hotkey) || DEFAULT_HOTKEY;
