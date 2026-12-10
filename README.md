@@ -16,8 +16,8 @@ Tools: arrow, freehand, rectangle, text, pixelate (hide), numbered steps, 8 colo
 ## Install
 
 ```bash
-git clone https://github.com/iamdanmccarthy/screenshot-annotator.git
-cd screenshot-annotator
+git clone https://github.com/iamdanmccarthy/lil-sebastian.git
+cd lil-sebastian
 npm install
 npm start
 ```
