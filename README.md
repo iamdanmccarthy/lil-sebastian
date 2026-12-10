@@ -50,7 +50,7 @@ Press your hotkey, then drag a region. Press Space to capture a whole window ins
 | Key | Action |
 |---|---|
 | ⌘C or Enter | Copy to clipboard and close |
-| ⌘S | Save to Desktop and copy |
+| ⌘S | Save as a PNG file |
 | ⌘Z | Undo |
 | Delete | Remove the selected item |
 | Esc | Deselect, then close without copying |

@@ -1,7 +1,7 @@
 // Screenshot Annotator: menu bar app.
 // Hotkey -> native macOS region capture -> annotate -> copy to clipboard.
 
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, clipboard, ClipboardItem, nativeImage, screen, systemPreferences } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, dialog, clipboard, ClipboardItem, nativeImage, screen, systemPreferences } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -14,6 +14,7 @@ const CONFIG = () => path.join(app.getPath('userData'), 'config.json');
 let tray = null;
 let hotkey = null;
 let hotkeyWin = null;
+let lastSaveDir = null; // remembered for the next Save this session
 
 // ---------- settings ----------
 function readConfig() {
@@ -86,15 +87,21 @@ function buildTray() {
 const captures = new Map(); // webContents.id -> { file, dataURL, width, height, scale }
 
 function capture() {
+  console.log(`[${new Date().toISOString()}] hotkey fired`);
   const file = path.join(os.tmpdir(), `annotate-${Date.now()}.png`);
   const cursor = screen.getCursorScreenPoint();
   const display = screen.getDisplayNearestPoint(cursor);
 
   // -i interactive region/window select, -x no sound. Esc leaves no file.
-  execFile('/usr/sbin/screencapture', ['-i', '-x', file], () => {
-    if (!fs.existsSync(file)) return; // cancelled
-    openEditor(file, display);
-  });
+  // Short delay so the hotkey's own keys are released before the crosshair starts.
+  setTimeout(() => {
+    const t0 = Date.now();
+    execFile('/usr/sbin/screencapture', ['-i', '-x', file], (err, _out, stderr) => {
+      const made = fs.existsSync(file);
+      console.log(`screencapture done in ${Date.now() - t0}ms, file=${made}${err ? ` err=${err.code}` : ''}${stderr ? ` stderr=${stderr.trim()}` : ''}`);
+      if (made) openEditor(file, display);
+    });
+  }, 250);
 }
 
 function openEditor(file, display) {
@@ -175,11 +182,19 @@ ipcMain.handle('copy', async (e, dataURL) => {
 });
 
 ipcMain.handle('save', async (e, dataURL) => {
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const out = path.join(os.homedir(), 'Desktop', `Annotated ${stamp}.png`);
-  fs.writeFileSync(out, await copyPNG(dataURL));
-  BrowserWindow.fromWebContents(e.sender)?.close();
-  return out;
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const name = `Annotated ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} at ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.png`;
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(lastSaveDir || app.getPath('desktop'), name),
+    filters: [{ name: 'PNG Image', extensions: ['png'] }],
+  });
+  if (canceled || !filePath) return null; // stay in the editor
+  fs.writeFileSync(filePath, Buffer.from(dataURL.split(',')[1], 'base64'));
+  lastSaveDir = path.dirname(filePath);
+  win?.close();
+  return filePath;
 });
 
 ipcMain.handle('get-hotkey', () => ({ accel: hotkey, pretty: prettyHotkey(hotkey) }));
@@ -204,7 +219,9 @@ app.whenReady().then(() => {
   buildTray();
   if (!cfg) {
     openHotkeyWindow(true); // first run: let them pick
-  } else if (!applyHotkey(hotkey)) {
+  } else if (applyHotkey(hotkey)) {
+    console.log(`Hotkey registered: ${hotkey}`);
+  } else {
     console.error(`Could not register ${hotkey}. Pick another from the ✎ menu.`);
     openHotkeyWindow(false);
   }
