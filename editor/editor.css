@@ -59,3 +59,29 @@ html, body {
 .canvas-container { box-shadow: 0 0 0 1px #3a3a3c, 0 10px 30px rgba(0,0,0,.4); }
 
 button:focus, button:focus-visible { outline: none; }
+
+/* Copy is a physical camera shutter: a metal ring with a domed button that presses in. */
+.actions { align-items: center; }
+.actions button.shutter {
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; margin-left: 4px;
+  background: linear-gradient(160deg, #d8d8dc 0%, #8e8e93 45%, #4a4a4f 100%);
+  box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 2px rgba(0,0,0,.5);
+  display: grid; place-items: center;
+}
+.shutter .cap {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f2f2f4 45%, #c7c7cc 100%);
+  box-shadow: 0 3px 0 #8e8e93, 0 4px 6px rgba(0,0,0,.5), inset 0 1px 1px rgba(255,255,255,.9);
+  transform: translateY(-2px);
+  transition: transform .06s ease-out, box-shadow .06s ease-out, filter .1s;
+}
+.shutter:hover .cap { filter: brightness(1.04); }
+.shutter:active .cap, .shutter.pressed .cap {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 #8e8e93, 0 1px 2px rgba(0,0,0,.5), inset 0 2px 3px rgba(0,0,0,.25);
+}
+.shutter.pressed::after { /* quick flash, like a camera */
+  content: ''; position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none;
+  animation: flash .18s ease-out;
+}
+@keyframes flash { 0% { opacity: .35; } 100% { opacity: 0; } }

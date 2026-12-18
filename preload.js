@@ -15,3 +15,16 @@ contextBridge.exposeInMainWorld('hotkeyApi', {
   set: (accel) => ipcRenderer.invoke('set-hotkey', accel),
   close: () => ipcRenderer.invoke('close'),
 });
+
+contextBridge.exposeInMainWorld('trayApi', {
+  list: () => ipcRenderer.invoke('recents-list'),
+  copy: (name) => ipcRenderer.invoke('recents-copy', name),
+  remove: (name) => ipcRenderer.invoke('recents-remove', name),
+  edit: (name) => ipcRenderer.invoke('recents-edit', name),
+  clear: () => ipcRenderer.invoke('recents-clear'),
+  startDrag: (name) => ipcRenderer.send('recents-drag', name),
+  capture: () => ipcRenderer.invoke('tray-capture'),
+  menu: () => ipcRenderer.invoke('tray-menu'),
+  hide: () => ipcRenderer.invoke('tray-hide'),
+  onUpdate: (cb) => ipcRenderer.on('recents-updated', (_e, data) => cb(data)),
+});

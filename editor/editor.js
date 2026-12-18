@@ -276,7 +276,16 @@ function exportPNG() {
   return canvas.toDataURL({ format: 'png', multiplier: scale });
 }
 
-function copyOut() { window.api.copy(exportPNG()); }
+// Press the shutter visibly (click, ⌘C or Enter), then copy. The window closes on copy,
+// so wait a beat for the press to show. Guard against a double press copying twice.
+let copying = false;
+function copyOut() {
+  if (copying) return;
+  copying = true;
+  const png = exportPNG();
+  document.getElementById('done').classList.add('pressed');
+  setTimeout(() => window.api.copy(png), 160);
+}
 function saveOut() { window.api.save(exportPNG()); }
 function sendOut() { if (!document.getElementById('send').hidden) window.api.send(exportPNG()); }
 

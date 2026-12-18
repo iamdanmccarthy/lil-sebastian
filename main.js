@@ -6,11 +6,15 @@ const { execFile, execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { pathToFileURL } = require('url');
 const { autoUpdater } = require('electron-updater');
+const recents = require('./recents');
 
 const DEFAULT_HOTKEY = 'Command+Shift+2';
 const TOOLBAR_H = 64;
 const CONFIG = () => path.join(app.getPath('userData'), 'config.json');
+const RECENTS_DIR = () => path.join(app.getPath('userData'), 'recents');
+const PANEL_W = 340;
 
 // "Send to" targets. paste: the keystroke that pastes an image there.
 // Terminals need Ctrl+V: Claude Code reads images that way, and Cmd+V drops them.
@@ -32,6 +36,9 @@ let updateReady = null; // version string once an update is downloaded
 let hotkey = null;
 let hotkeyWin = null;
 let lastSaveDir = null; // remembered for the next Save this session
+let trayMenu = null;
+let trayWin = null;
+let dragging = false; // keep the panel open while a thumbnail is being dragged out
 
 // ---------- settings ----------
 function readConfig() {
@@ -202,8 +209,11 @@ function buildTray() {
     // *Template.png lets macOS tint it for light and dark menu bars.
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'trayTemplate.png')));
     tray.setToolTip('Lil Sebastian');
+    // Left click: recent captures panel. Right click (or ⋯ in the panel): the menu.
+    tray.on('click', toggleTrayWindow);
+    tray.on('right-click', showTrayMenu);
   }
-  tray.setContextMenu(Menu.buildFromTemplate([
+  trayMenu = Menu.buildFromTemplate([
     { label: `Capture   ${prettyHotkey(hotkey)}`, click: capture },
     { label: 'Change Hotkey…', click: () => openHotkeyWindow(false) },
     { label: 'Send To', submenu: sendToMenu() },
@@ -218,7 +228,79 @@ function buildTray() {
       click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
     },
     { label: 'Quit', click: () => app.quit() },
-  ]));
+  ]);
+  pushRecents(); // hotkey label in the panel may have changed
+}
+
+function showTrayMenu() {
+  if (trayWin && trayWin.isVisible()) trayWin.hide();
+  tray.popUpContextMenu(trayMenu);
+}
+
+// ---------- recent captures panel ----------
+function recentsPayload() {
+  return {
+    hotkey: hotkey ? prettyHotkey(hotkey) : '',
+    items: recents.listRecents(RECENTS_DIR()).map((r) => ({
+      name: r.name,
+      url: `${pathToFileURL(r.file).href}?v=${Math.round(r.mtimeMs)}`,
+    })),
+  };
+}
+
+function panelHeight(count) {
+  if (!count) return 150;
+  const thumbH = Math.round(((PANEL_W - 24 - 8) / 2) * 0.75) + 8; // 2 columns, 4:3, plus gap
+  return 34 + 12 + Math.min(Math.ceil(count / 2), 3) * thumbH + 48; // header + padding + rows + footer; scrolls past 3 rows
+}
+
+function pushRecents() {
+  if (!trayWin || trayWin.isDestroyed()) return;
+  const data = recentsPayload();
+  trayWin.webContents.send('recents-updated', data);
+  if (trayWin.isVisible()) positionTrayWindow(data.items.length);
+}
+
+function positionTrayWindow(count) {
+  const b = tray.getBounds();
+  const h = panelHeight(count);
+  const work = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).workArea;
+  const x = Math.min(Math.max(Math.round(b.x + b.width / 2 - PANEL_W / 2), work.x + 8), work.x + work.width - PANEL_W - 8);
+  trayWin.setBounds({ x, y: work.y + 4, width: PANEL_W, height: h });
+}
+
+function createTrayWindow() {
+  trayWin = new BrowserWindow({
+    width: PANEL_W, height: 150, show: false, frame: false, resizable: false, movable: false,
+    minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true,
+    transparent: true, vibrancy: 'popover', visualEffectState: 'active', roundedCorners: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  trayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  trayWin.loadFile(path.join(__dirname, 'tray', 'tray.html'));
+  trayWin.on('blur', () => { if (!dragging) trayWin.hide(); });
+  trayWin.on('closed', () => { trayWin = null; });
+}
+
+function toggleTrayWindow() {
+  if (!trayWin || trayWin.isDestroyed()) createTrayWindow();
+  if (trayWin.isVisible()) return trayWin.hide();
+  const data = recentsPayload();
+  trayWin.webContents.send('recents-updated', data);
+  positionTrayWindow(data.items.length);
+  app.focus({ steal: true });
+  trayWin.show();
+  trayWin.focus();
+}
+
+// Every image that leaves the editor (copy, send, save) is kept as a recent.
+function remember(dataURL) {
+  try {
+    recents.addRecent(RECENTS_DIR(), Buffer.from(dataURL.split(',')[1], 'base64'));
+    pushRecents();
+  } catch (e) {
+    console.error('Could not keep recent capture:', e && e.message);
+  }
 }
 const captures = new Map(); // webContents.id -> { file, dataURL, width, height, scale }
 
@@ -314,6 +396,7 @@ ipcMain.handle('get-capture', (e) => {
 
 ipcMain.handle('copy', async (e, dataURL) => {
   await copyPNG(dataURL);
+  remember(dataURL);
   BrowserWindow.fromWebContents(e.sender)?.close();
   return true;
 });
@@ -321,6 +404,7 @@ ipcMain.handle('copy', async (e, dataURL) => {
 ipcMain.handle('send', async (e, dataURL) => {
   const t = currentTarget();
   if (!t) return false;
+  remember(dataURL);
   BrowserWindow.fromWebContents(e.sender)?.close();
   app.hide(); // hand focus back so the target can take it
   await sendTo(t, dataURL);
@@ -339,9 +423,63 @@ ipcMain.handle('save', async (e, dataURL) => {
   if (canceled || !filePath) return null; // stay in the editor
   fs.writeFileSync(filePath, Buffer.from(dataURL.split(',')[1], 'base64'));
   lastSaveDir = path.dirname(filePath);
+  remember(dataURL);
   win?.close();
   return filePath;
 });
+
+ipcMain.handle('recents-list', () => recentsPayload());
+
+ipcMain.handle('recents-copy', async (_e, name) => {
+  const file = recents.resolveRecent(RECENTS_DIR(), name);
+  if (!file) return false;
+  await copyPNG(`data:image/png;base64,${fs.readFileSync(file).toString('base64')}`);
+  return true;
+});
+
+ipcMain.handle('recents-remove', (_e, name) => {
+  recents.removeRecent(RECENTS_DIR(), name);
+  pushRecents();
+});
+
+// Reopens a recent in the editor. The editor works on a temp copy (it deletes its file on
+// close), so the recent itself is untouched; the edited result is kept as a new recent.
+ipcMain.handle('recents-edit', (_e, name) => {
+  const file = recents.resolveRecent(RECENTS_DIR(), name);
+  if (!file) return false;
+  const copy = path.join(os.tmpdir(), `annotate-${Date.now()}.png`);
+  fs.copyFileSync(file, copy);
+  trayWin?.hide();
+  openEditor(copy, screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
+  return true;
+});
+
+ipcMain.handle('recents-clear', () => {
+  recents.clearRecents(RECENTS_DIR());
+  pushRecents();
+});
+
+// Hands macOS a real file drag, so any app that accepts an image file takes it.
+ipcMain.on('recents-drag', (e, name) => {
+  const file = recents.resolveRecent(RECENTS_DIR(), name);
+  if (!file) return;
+  let icon = nativeImage.createFromPath(file);
+  if (icon.isEmpty()) return;
+  const { width, height } = icon.getSize();
+  icon = width >= height ? icon.resize({ width: Math.min(width, 160) }) : icon.resize({ height: Math.min(height, 160) });
+  // startDrag returns straight away (the drag runs on its own), so only shield the panel from
+  // the blur that the drag itself causes; after that it closes like a normal popover.
+  dragging = true;
+  e.sender.startDrag({ file, icon });
+  setTimeout(() => {
+    dragging = false;
+    if (trayWin && !trayWin.isDestroyed() && !trayWin.isFocused()) trayWin.hide();
+  }, 300);
+});
+
+ipcMain.handle('tray-capture', () => { trayWin?.hide(); capture(); });
+ipcMain.handle('tray-menu', () => showTrayMenu());
+ipcMain.handle('tray-hide', () => trayWin?.hide());
 
 ipcMain.handle('get-hotkey', () => ({ accel: hotkey, pretty: prettyHotkey(hotkey) }));
 ipcMain.handle('pretty-hotkey', (_e, accel) => prettyHotkey(accel));
@@ -374,6 +512,7 @@ app.whenReady().then(() => {
   const cfg = readConfig();
   hotkey = (cfg && cfg.hotkey) || DEFAULT_HOTKEY;
   buildTray();
+  createTrayWindow();
   setupUpdater();
   if (!cfg) {
     openHotkeyWindow(true); // first run: let them pick

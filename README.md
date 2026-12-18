@@ -28,6 +28,17 @@ The details are handled for you:
 - **It never pastes into the wrong app.** If your chosen app doesn't come to the front, it doesn't paste. The image stays on your clipboard and a notification tells you.
 - **Two one-time permissions.** The first Send asks for **Automation**, to see which app is in front, and **Accessibility**, to press paste for you. Until you allow both, the image is still copied, so you can paste it yourself.
 
+## Recent captures in the menu bar
+
+Click the horse to see your last 10 captures as thumbnails. Right-click it (or ⋯ in the panel) for the menu.
+
+- **Drag** a thumbnail into any app: Slack, Mail, Claude, Finder. It arrives as a PNG file.
+- **Click** a thumbnail to copy it again.
+- **Edit** (on hover) reopens it in the editor. The result is kept as a new capture and the original stays.
+- **✕** removes one, **Clear** removes all.
+
+Every capture you copy, send or save is kept, in `~/Library/Application Support/Lil Sebastian/recents/`. Closing the editor with Esc keeps nothing.
+
 ## Install
 
 1. Download the DMG for your Mac from the [latest release](https://github.com/iamdanmccarthy/lil-sebastian/releases/latest):
@@ -62,7 +73,7 @@ Press your hotkey, then drag a region. Press Space to capture a whole window ins
 
 | Key | Action |
 |---|---|
-| ⌘C or Enter | Copy to clipboard and close |
+| ⌘C or Enter | Copy to clipboard and close (the round shutter button) |
 | ⌘Enter | Send to your chosen app (see [Send To](#send-straight-to-claude-grok-chatgpt-and-more)) |
 | ⌘S | Save as a PNG file |
 | ⌘Z | Undo |
@@ -75,6 +86,7 @@ Picking a color while something is selected recolors it.
 
 - `main.js`: menu bar icon, global hotkey, and macOS's built-in `screencapture -i` for the crosshair. It opens the editor and writes the clipboard.
 - `editor/`: a [Fabric.js](https://fabricjs.com/) canvas. It draws at screen size and exports at full Retina resolution.
+- `tray/` and `recents.js`: the recent captures panel and the folder it reads. `npm test` runs the tests for `recents.js`.
 - `hotkey/`: the hotkey picker. Your choice is saved to `~/Library/Application Support/Lil Sebastian/config.json`.
 - Captures are temp files, deleted when the editor closes (and any leftovers are cleared at startup). Nothing leaves your machine.
 

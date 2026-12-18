@@ -5,6 +5,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/*.test.js",
     "dist": "electron-builder --mac --arm64 --x64 --publish never",
     "vendor": "cp node_modules/fabric/dist/index.min.js editor/vendor/fabric.min.js"
   },
@@ -31,6 +32,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "tray/**",
+      "recents.js",
       "editor/**",
       "hotkey/**",
       "assets/trayTemplate*.png",

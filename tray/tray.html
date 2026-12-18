@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file:; style-src 'self' 'unsafe-inline'">
+  <title>Lil Sebastian</title>
+  <link rel="stylesheet" href="tray.css">
+</head>
+<body>
+  <header>
+    <span class="title">Recent</span>
+    <span class="hint">Drag into any app · click to copy · Edit to change</span>
+  </header>
+  <main id="grid"></main>
+  <p id="empty" hidden>Nothing yet. Captures you copy, send or save show up here.</p>
+  <footer>
+    <button id="capture" class="primary">Capture <span id="hotkey"></span></button>
+    <button id="clear" class="ghost">Clear</button>
+    <button id="menu" class="ghost" title="Settings">⋯</button>
+  </footer>
+  <script src="tray.js"></script>
+</body>
+</html>
