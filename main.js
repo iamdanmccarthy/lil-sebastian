@@ -218,6 +218,7 @@ function buildTray() {
     { label: 'Change Hotkey…', click: () => openHotkeyWindow(false) },
     { label: 'Send To', submenu: sendToMenu() },
     { type: 'separator' },
+    { label: `Lil Sebastian v${app.getVersion()}`, enabled: false },
     updateReady
       ? { label: `Restart to Update (v${updateReady})`, click: () => autoUpdater.quitAndInstall() }
       : { label: 'Check for Updates…', click: checkForUpdates },
