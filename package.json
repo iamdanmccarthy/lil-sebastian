@@ -7,7 +7,8 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "dist": "electron-builder --mac --arm64 --x64 --publish never",
-    "vendor": "cp node_modules/fabric/dist/index.min.js editor/vendor/fabric.min.js"
+    "vendor": "cp node_modules/fabric/dist/index.min.js editor/vendor/fabric.min.js",
+    "release": "bash scripts/release.sh"
   },
   "author": "Dan McCarthy",
   "license": "MIT",
